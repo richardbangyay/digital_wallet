@@ -74,21 +74,28 @@ POSTGRES_PORT=5432 REDIS_PORT=6379 docker compose up -d postgres redis
 
 ```bash
 cp apps/api/.env.example apps/api/.env   # dev defaults; never use these secrets anywhere real
-npm run migrate                          # applies apps/api/migrations/*.sql
-npm run seed                             # optional: @alex and @sam, $500 each, one payment between them
+npm run dev-setup                        # migrations, demo users @alex/@sam and the test admin (safe to re-run)
 npm run dev:api                          # http://localhost:4000  (GET /health)
 ```
+
+Already have an `apps/api/.env` from before? Copy the three `LOCAL DEVELOPMENT ONLY` lines (`ADMIN_DEV_FIXED_TOTP`, `DEV_ADMIN_EMAIL`, `DEV_ADMIN_PASSWORD`) from `.env.example` into it, run `npm run dev-setup`, and restart `npm run dev:api` (it reads `.env` only at start).
 
 ### 3. Run the admin dashboard
 
 ```bash
-# create your first admin; prints a TOTP secret, add it to any authenticator app
-npm run create-admin -w apps/api -- you@example.com 'a-long-password-here' SUPER_ADMIN
 cp apps/admin/.env.example apps/admin/.env.local
 npm run dev:admin                        # http://localhost:3000
 ```
 
-Sign in with the email, password and the 6-digit code from your authenticator. (Tip: add `ADMIN_DEV_FIXED_TOTP=000000` to `apps/api/.env` to use `000000` instead, as the Docker stack does; it is refused in production. Add `DEV_ADMIN_EMAIL`/`DEV_ADMIN_PASSWORD` too and run `npm run dev-setup -w apps/api` to get the same ready-made test admin.)
+Open http://localhost:3000 and click **Fill in test admin**, or type:
+
+| | |
+| --- | --- |
+| Email | `admin@pulsewallet.local` |
+| Password | `pulsewallet-dev-admin` |
+| Authenticator code | `000000` |
+
+`000000` works because `ADMIN_DEV_FIXED_TOTP` is set; the API refuses that setting with `NODE_ENV=production`. To add a real admin with an authenticator app instead: `npm run create-admin -w apps/api -- you@example.com 'a-long-password-here' SUPER_ADMIN` (prints a TOTP secret to add to your app).
 
 **Can't sign in?** The login page shows one generic error for a wrong email, password or code. Locally, run:
 

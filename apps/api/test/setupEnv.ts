@@ -13,3 +13,9 @@ process.env.PLAID_WEBHOOK_VERIFICATION = 'on';
 process.env.SMS_SENDER = 'console';
 process.env.OTP_PROVIDER = 'local';
 process.env.OTP_IP_LIMIT_PER_HOUR = '100000';
+// Keep local-dev-only settings from a developer's apps/api/.env out of tests. test/helpers.ts imports
+// scripts/migrate.ts, which loads dotenv; dotenv never overrides a variable that is already set, and
+// config.ts reads an empty value as "not set". Tests that need these settings pass them explicitly.
+process.env.ADMIN_DEV_FIXED_TOTP = '';
+process.env.DEV_ADMIN_EMAIL = '';
+process.env.DEV_ADMIN_PASSWORD = '';

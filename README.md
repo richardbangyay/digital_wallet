@@ -29,8 +29,9 @@ Or run the apps with npm for hot reload (needs Postgres on :5432 and Redis on :6
 npm install
 POSTGRES_PORT=5432 REDIS_PORT=6379 docker compose up -d postgres redis   # or use local installs
 cp apps/api/.env.example apps/api/.env
-npm run migrate && npm run seed
+npm run dev-setup                   # migrations, demo users and the test admin
 npm run dev:api                     # http://localhost:4000
+npm run dev:admin                   # http://localhost:3000, sign in: admin@pulsewallet.local / pulsewallet-dev-admin / code 000000
 npm test                            # API test suite (real Postgres + Redis)
 ```
 
