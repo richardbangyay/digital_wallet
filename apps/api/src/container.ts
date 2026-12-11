@@ -72,7 +72,9 @@ export function buildContainer(
   const auth = new AuthService(db, otp, sessions, new BiometricChallengeStore(redis), rateLimiter);
   const kyc = new KycService(db, plaid, ledger, config.API_BASE_URL);
   const wallet = new WalletService(db, ledger, plaid, crypto, logger);
-  const adminAuth = new AdminAuthService(db, redis, crypto, rateLimiter, config.ADMIN_JWT_SECRET, config.ADMIN_SESSION_IDLE_TIMEOUT_SECONDS);
+  const adminAuth = new AdminAuthService(db, redis, crypto, rateLimiter, config.ADMIN_JWT_SECRET, config.ADMIN_SESSION_IDLE_TIMEOUT_SECONDS,
+    config.NODE_ENV === 'production' ? undefined : (info) => logger.warn(info, `Admin login failed: ${info.reason} (shown in development only)`),
+  );
   const admin = new AdminService(db, readDb, ledger, sessions, config.EXPORT_SIGNING_KEY);
 
   return {
