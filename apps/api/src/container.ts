@@ -74,6 +74,7 @@ export function buildContainer(
   const wallet = new WalletService(db, ledger, plaid, crypto, logger);
   const adminAuth = new AdminAuthService(db, redis, crypto, rateLimiter, config.ADMIN_JWT_SECRET, config.ADMIN_SESSION_IDLE_TIMEOUT_SECONDS,
     config.NODE_ENV === 'production' ? undefined : (info) => logger.warn(info, `Admin login failed: ${info.reason} (shown in development only)`),
+    config.NODE_ENV === 'production' ? undefined : config.ADMIN_DEV_FIXED_TOTP,
   );
   const admin = new AdminService(db, readDb, ledger, sessions, config.EXPORT_SIGNING_KEY);
 

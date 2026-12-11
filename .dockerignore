@@ -1,0 +1,13 @@
+# Keep the build context small and free of host-built files (a Mac's node_modules won't run in Linux).
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+.git
+apps/mobile
+docs
+*.log
+.DS_Store

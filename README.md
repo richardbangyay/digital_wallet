@@ -16,9 +16,18 @@ A P2P digital wallet that combines Venmo-style payments with GCash-style mobile-
 
 ## Quick start
 
+Everything in Docker, one command ([details](docs/wiki/Getting-Started.md#option-a-docker-one-command)):
+
+```bash
+docker compose up --build           # admin dashboard: http://localhost:3001
+                                    # sign in: admin@pulsewallet.local / pulsewallet-dev-admin / code 000000
+```
+
+Or run the apps with npm for hot reload (needs Postgres on :5432 and Redis on :6379):
+
 ```bash
 npm install
-docker compose up -d postgres redis
+POSTGRES_PORT=5432 REDIS_PORT=6379 docker compose up -d postgres redis   # or use local installs
 cp apps/api/.env.example apps/api/.env
 npm run migrate && npm run seed
 npm run dev:api                     # http://localhost:4000

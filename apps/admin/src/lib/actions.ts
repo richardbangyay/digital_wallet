@@ -19,7 +19,9 @@ export async function loginAction(_prev: ActionState, form: FormData): Promise<A
     const out = await apiLogin({ email: field(form, 'email'), password: String(form.get('password') ?? ''), totpCode: field(form, 'totpCode') });
     (await cookies()).set(SESSION_COOKIE, out.accessToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      // Secure by default in production builds. The local Docker stack serves plain http://localhost, where some
+      // browsers (Safari) drop Secure cookies, so it sets ADMIN_COOKIE_SECURE=false.
+      secure: process.env.ADMIN_COOKIE_SECURE ? process.env.ADMIN_COOKIE_SECURE === 'true' : process.env.NODE_ENV === 'production',
       sameSite: 'strict',
       path: '/',
       maxAge: 12 * 60 * 60,

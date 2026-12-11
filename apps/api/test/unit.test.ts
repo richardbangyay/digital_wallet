@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { loadConfig } from '../src/config';
 import { centsToDecimalString, formatUsd } from '../src/lib/money';
 import { base32Decode, base32Encode, hashPassword, totp, verifyPassword, verifyTotp } from '../src/services/adminAuthService';
 import { toCsv } from '../src/services/adminService';
@@ -104,5 +105,22 @@ describe('CSV export', () => {
   it('quotes and neutralizes formula injection', () => {
     const csv = toCsv([{ a: 'x,y', b: '=HYPERLINK("evil")', c: -250, d: null }]);
     expect(csv).toBe('a,b,c,d\n"x,y","\'=HYPERLINK(""evil"")",-250,\n');
+  });
+});
+
+describe('local-dev admin settings', () => {
+  const base = { ...process.env, NODE_ENV: 'development', ADMIN_DEV_FIXED_TOTP: '000000', DEV_ADMIN_EMAIL: 'admin@pulsewallet.local', DEV_ADMIN_PASSWORD: 'pulsewallet-dev-admin' };
+
+  it('are accepted in development and blank means unset', () => {
+    expect(loadConfig(base).ADMIN_DEV_FIXED_TOTP).toBe('000000');
+    expect(loadConfig({ ...base, ADMIN_DEV_FIXED_TOTP: '' }).ADMIN_DEV_FIXED_TOTP).toBeUndefined();
+    expect(() => loadConfig({ ...base, ADMIN_DEV_FIXED_TOTP: '1234' })).toThrow(/6 digits/);
+  });
+
+  it('are refused in production', () => {
+    const prod = { ...process.env, NODE_ENV: 'production', PLAID_MODE: 'live', PLAID_CLIENT_ID: 'x', PLAID_SECRET: 'x', PLAID_IDV_TEMPLATE_ID: 'x', SMS_SENDER: 'twilio', PLAID_WEBHOOK_VERIFICATION: 'on' };
+    expect(() => loadConfig(prod)).not.toThrow();
+    expect(() => loadConfig({ ...prod, ADMIN_DEV_FIXED_TOTP: '000000' })).toThrow(/not allowed in production/);
+    expect(() => loadConfig({ ...prod, DEV_ADMIN_EMAIL: 'admin@pulsewallet.local' })).toThrow(/not allowed in production/);
   });
 });

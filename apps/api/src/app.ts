@@ -19,7 +19,7 @@ export function createApp(c: Container) {
 
   app.use(helmet());
   app.use(cors({ origin: c.config.CORS_ORIGINS.split(',').map((s) => s.trim()), credentials: false }));
-  if (c.config.NODE_ENV !== 'test') app.use(pinoHttp({ logger: c.logger }));
+  if (c.config.NODE_ENV !== 'test') app.use(pinoHttp({ logger: c.logger, autoLogging: { ignore: (req) => req.url === '/health' } }));
 
   app.get('/health', async (_req, res) => {
     await c.db.query('SELECT 1');
