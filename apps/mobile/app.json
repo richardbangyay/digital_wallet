@@ -5,6 +5,7 @@
     "scheme": "pulsewallet",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
@@ -13,7 +14,8 @@
       "infoPlist": {
         "NSFaceIDUsageDescription": "PulseWallet uses Face ID to unlock your wallet and approve payments.",
         "NSCameraUsageDescription": "PulseWallet uses the camera to scan your ID and take a selfie for identity verification."
-      }
+      },
+      "config": { "usesNonExemptEncryption": false }
     },
     "android": {
       "package": "com.pulsewallet.app",
