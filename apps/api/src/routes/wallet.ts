@@ -27,9 +27,13 @@ export function walletRoutes(c: Container) {
     res.json(await c.wallet.history(req.user!.id, q));
   });
 
-  /** "Add Cash": returns an IDV link token until KYC passes, then a bank-link token (spec §3B). */
+  /**
+   * "Add Cash": returns an IDV link token until KYC passes, then a bank-link token (spec §3B).
+   * `mock: true` (PLAID_MODE=mock, never allowed in production) tells the app the token is not a real Plaid
+   * token, so it must not open Plaid Link with it; the app runs a local stand-in for the Plaid screens instead.
+   */
   r.post('/cash-in/link-token', async (req, res) => {
-    res.json(await c.kyc.createCashInLinkToken(req.user!.id));
+    res.json({ ...(await c.kyc.createCashInLinkToken(req.user!.id)), mock: c.config.PLAID_MODE === 'mock' });
   });
 
   /** Called by the app when Plaid IDV Link finishes, in case the webhook hasn't arrived yet. */
