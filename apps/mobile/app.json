@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "PulseWallet",
+    "slug": "pulsewallet",
+    "scheme": "pulsewallet",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "com.pulsewallet.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "PulseWallet uses Face ID to unlock your wallet and approve payments.",
+        "NSCameraUsageDescription": "PulseWallet uses the camera to scan your ID and take a selfie for identity verification."
+      }
+    },
+    "android": {
+      "package": "com.pulsewallet.app",
+      "permissions": ["android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT", "android.permission.CAMERA"],
+      "allowBackup": false
+    },
+    "plugins": [
+      ["expo-secure-store", { "faceIDPermission": "PulseWallet uses Face ID to protect your device credentials." }],
+      ["expo-build-properties", { "ios": { "deploymentTarget": "16.4" }, "android": { "minSdkVersion": 24 } }]
+    ],
+    "extra": {
+      "apiBaseUrl": "http://localhost:4000"
+    }
+  }
+}
