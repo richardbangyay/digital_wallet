@@ -61,5 +61,6 @@ The mobile app mirrors the timer client-side (`InactivityProvider`) for UX, but 
 - Admin sessions use a separate secret (`ADMIN_JWT_SECRET`) and Redis key `admin_session:<sid>` with a 15-minute idle TTL.
 - The role is re-read from the database on every request, so demoting or disabling an admin takes effect immediately.
 - Bootstrap the first admin with `npm run create-admin -w apps/api -- <email> <password> SUPER_ADMIN`; SUPER_ADMINs can create more with `POST /admin/admins`.
+- Locked out in local dev? `npm run admin-code -w apps/api -- <email> [new-password]` prints the current expected TOTP code, optionally resets the password, and clears the login rate limit (refuses in production).
 
 The spec also calls for hardware MFA (WebAuthn) and VPN/SSO in front of the dashboard. TOTP is implemented; WebAuthn and SSO are listed in [Security & compliance](Security-and-Compliance.md) as production follow-ups.
