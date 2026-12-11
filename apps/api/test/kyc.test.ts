@@ -28,6 +28,7 @@ describe('onboarding step 5: Add Cash KYC gate', () => {
     const res = await request(env.app).post('/wallet/cash-in/link-token').set(auth(user)).expect(200);
     expect(res.body.flow).toBe('KYC_REQUIRED');
     expect(res.body.link_token).toContain('idv');
+    expect(res.body.mock).toBe(true); // tests run with PLAID_MODE=mock: the app must not open real Plaid Link
     const { rows } = await env.c.db.query(`SELECT kyc_status FROM users WHERE id = $1`, [user.id]);
     expect(rows[0].kyc_status).toBe('PENDING');
   });

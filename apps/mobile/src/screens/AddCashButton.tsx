@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import { createPlaidIdentityVerificationSession, createPlaidLinkSession, type LinkExit, type LinkSuccess } from 'react-native-plaid-link-sdk';
 import { api } from '../services/api';
 
@@ -13,7 +14,7 @@ export type AddCashOutcome = 'KYC_SUBMITTED' | 'BANK_LINKED' | 'CANCELLED';
  * Uses react-native-plaid-link-sdk v13 session APIs (create session -> open).
  */
 export async function handleAddCashPress(): Promise<{ outcome: AddCashOutcome; flow: 'KYC_REQUIRED' | 'FUND_WALLET' }> {
-  const { data } = await api.post<{ flow: 'KYC_REQUIRED' | 'FUND_WALLET'; link_token: string }>('/wallet/cash-in/link-token');
+  const { data } = await api.post<{ flow: 'KYC_REQUIRED' | 'FUND_WALLET'; link_token: string; mock?: boolean }>('/wallet/cash-in/link-token');
 
   return new Promise((resolve, reject) => {
     const onSuccess = async (success: LinkSuccess) => {
@@ -40,6 +41,16 @@ export async function handleAddCashPress(): Promise<{ outcome: AddCashOutcome; f
     const onEvent = () => undefined;
 
     const start = async () => {
+      if (data.mock) {
+        // Local development: the API runs a mock Plaid (PLAID_MODE=mock) and its token is not a real Plaid
+        // token, so real Plaid Link would fail ("Internal error occurred"). Stand in for the Plaid screens.
+        const ok = await confirmMockPlaid(data.flow);
+        if (!ok) return onExit({} as LinkExit);
+        return onSuccess({
+          publicToken: `public-sandbox-mock-${Date.now()}`,
+          metadata: { accounts: [{ id: 'acct_mock_checking_0000' }], institution: { name: 'First Platypus Bank' } },
+        } as unknown as LinkSuccess);
+      }
       const session =
         data.flow === 'KYC_REQUIRED'
           ? await createPlaidIdentityVerificationSession({ token: data.link_token, onSuccess, onExit, onEvent })
@@ -48,4 +59,18 @@ export async function handleAddCashPress(): Promise<{ outcome: AddCashOutcome; f
     };
     start().catch(reject);
   });
+}
+
+/** Local-dev stand-in for the Plaid screens, shown only when the API reports a mock Plaid. */
+function confirmMockPlaid(flow: 'KYC_REQUIRED' | 'FUND_WALLET'): Promise<boolean> {
+  const [title, message, action] =
+    flow === 'KYC_REQUIRED'
+      ? ['Identity check (test mode)', 'The server is using pretend Plaid, so no ID scan is needed. Continue to pass the identity check?', 'Pass check']
+      : ['Link a bank (test mode)', 'The server is using pretend Plaid. Continue to link the test checking account at First Platypus Bank?', 'Link bank'];
+  return new Promise((resolve) =>
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: action, onPress: () => resolve(true) },
+    ], { cancelable: true, onDismiss: () => resolve(false) }),
+  );
 }
