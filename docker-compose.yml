@@ -1,5 +1,13 @@
-# Local development stack: PostgreSQL 16 + Redis, plus the API and admin dashboard.
-# `docker compose up -d postgres redis` is enough if you prefer running the apps with npm.
+# Local development stack: PostgreSQL 16, Redis, the API and the admin dashboard.
+#
+#   docker compose up --build        # everything; dashboard at http://localhost:3001
+#   docker compose up -d postgres redis   # only the data stores, if you run the apps with npm
+#
+# Host ports are chosen so they don't clash with a local Postgres/Redis (5432/6379) or with
+# `npm run dev:api` / `npm run dev:admin` (4000/3000). Override any of them, e.g. ADMIN_PORT=8080 docker compose up.
+# LOCAL DEVELOPMENT ONLY: dev secrets, mock Plaid, SMS codes in the log, a test admin and a fixed admin code.
+name: pulsewallet
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -8,7 +16,7 @@ services:
       POSTGRES_PASSWORD: wallet
       POSTGRES_DB: wallet
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
@@ -21,7 +29,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:${REDIS_PORT:-6380}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -34,16 +42,33 @@ services:
       dockerfile: apps/api/Dockerfile
     env_file: apps/api/.env.example
     environment:
+      NODE_ENV: development
       DATABASE_URL: postgres://wallet:wallet@postgres:5432/wallet
       REDIS_URL: redis://redis:6379
+      API_BASE_URL: http://localhost:${API_PORT:-4001}
+      CORS_ORIGINS: http://localhost:${ADMIN_PORT:-3001}
+      PLAID_MODE: mock
+      SMS_SENDER: console
+      # Test admin + fixed sign-in code (refused by the API when NODE_ENV=production).
+      DEV_ADMIN_EMAIL: admin@pulsewallet.local
+      DEV_ADMIN_PASSWORD: pulsewallet-dev-admin
+      ADMIN_DEV_FIXED_TOTP: "000000"
+      DEV_DASHBOARD_URL: http://localhost:${ADMIN_PORT:-3001}
+    # Migrate, seed, create the test admin and print its sign-in details, then start the API.
+    command: ["sh", "-c", "node apps/api/dist/scripts/devSetup.js && exec node apps/api/dist/index.js"]
     ports:
-      - "4000:4000"
+      - "127.0.0.1:${API_PORT:-4001}:4000"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    profiles: ["apps"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
 
   admin:
     build:
@@ -51,11 +76,13 @@ services:
       dockerfile: apps/admin/Dockerfile
     environment:
       API_BASE_URL: http://api:4000
+      # The stack is served over plain http://localhost; Safari drops Secure cookies there.
+      ADMIN_COOKIE_SECURE: "false"
     ports:
-      - "3000:3000"
+      - "127.0.0.1:${ADMIN_PORT:-3001}:3000"
     depends_on:
-      - api
-    profiles: ["apps"]
+      api:
+        condition: service_healthy
 
 volumes:
   pgdata:

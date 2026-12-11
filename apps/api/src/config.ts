@@ -5,6 +5,9 @@ const bool = z
   .optional()
   .transform((v) => v === 'true' || v === '1');
 
+/** Optional setting where an empty value (`FOO=`) means "not set". */
+const blankAsUnset = <T extends z.ZodTypeAny>(inner: T) => z.preprocess((v) => (v === '' ? undefined : v), inner.optional());
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().default(4000),
@@ -58,6 +61,15 @@ const schema = z.object({
 
   /** HMAC key used to sign compliance exports. */
   EXPORT_SIGNING_KEY: z.string().min(16),
+
+  /**
+   * LOCAL DEVELOPMENT ONLY. When set, admin sign-in also accepts this fixed 6-digit code in place of the
+   * authenticator code (the email and password are still checked). Refused when NODE_ENV=production.
+   */
+  ADMIN_DEV_FIXED_TOTP: blankAsUnset(z.string().regex(/^\d{6}$/, 'ADMIN_DEV_FIXED_TOTP must be exactly 6 digits')),
+  /** LOCAL DEVELOPMENT ONLY: test admin that `dev-setup` creates and that the login page offers to fill in. */
+  DEV_ADMIN_EMAIL: blankAsUnset(z.string().email()),
+  DEV_ADMIN_PASSWORD: blankAsUnset(z.string().min(12, 'DEV_ADMIN_PASSWORD must be at least 12 characters')),
 });
 
 export type Config = z.infer<typeof schema>;
@@ -73,6 +85,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     if (cfg.PLAID_WEBHOOK_VERIFICATION === 'off') throw new Error('PLAID_WEBHOOK_VERIFICATION cannot be off in production');
     if (cfg.SMS_SENDER === 'console' && cfg.OTP_PROVIDER === 'local') throw new Error('SMS_SENDER=console is not allowed in production');
     if (cfg.PLAID_MODE === 'mock') throw new Error('PLAID_MODE=mock is not allowed in production');
+    if (cfg.ADMIN_DEV_FIXED_TOTP) throw new Error('ADMIN_DEV_FIXED_TOTP is a local development setting and is not allowed in production');
+    if (cfg.DEV_ADMIN_EMAIL || cfg.DEV_ADMIN_PASSWORD) throw new Error('DEV_ADMIN_EMAIL/DEV_ADMIN_PASSWORD are local development settings and are not allowed in production');
   }
   if (cfg.PLAID_MODE === 'live' && (!cfg.PLAID_CLIENT_ID || !cfg.PLAID_SECRET || !cfg.PLAID_IDV_TEMPLATE_ID)) {
     throw new Error('PLAID_MODE=live requires PLAID_CLIENT_ID, PLAID_SECRET and PLAID_IDV_TEMPLATE_ID');

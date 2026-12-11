@@ -29,7 +29,7 @@ apps/
   mobile/     React Native (Expo dev client) app for iOS and Android
 docs/wiki/    this wiki
 infra/        local infra helpers (Postgres init script)
-docker-compose.yml   Postgres 16 + Redis (+ optional api/admin containers)
+docker-compose.yml   one-command local stack: Postgres 16, Redis, API, admin dashboard
 ```
 
 `apps/api` and `apps/admin` are npm workspaces of the root `package.json`. `apps/mobile` is installed separately (`cd apps/mobile && npm install`) because React Native's Metro bundler does not play well with hoisted workspace dependencies.

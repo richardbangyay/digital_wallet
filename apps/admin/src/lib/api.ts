@@ -53,6 +53,27 @@ export async function apiLogin(body: { email: string; password: string; totpCode
   return data as { accessToken: string; admin: { id: string; email: string; role: string }; idleTimeoutSeconds: number };
 }
 
+export interface DevLogin {
+  email: string;
+  password: string;
+  code: string;
+}
+
+/**
+ * The local test admin's sign-in details, when the API offers them (only in local development with
+ * DEV_ADMIN_* and ADMIN_DEV_FIXED_TOTP set; the API answers 404 otherwise, and in production the route doesn't exist).
+ */
+export async function devLoginHint(): Promise<DevLogin | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/dev/admin-login`, { cache: 'no-store', signal: AbortSignal.timeout(2000) });
+    if (!res.ok) return null;
+    const data = (await res.json()) as Partial<DevLogin>;
+    return data.email && data.password && data.code ? { email: data.email, password: data.password, code: data.code } : null;
+  } catch {
+    return null;
+  }
+}
+
 export type AdminRole = 'AUDITOR' | 'COMPLIANCE_OPS' | 'SUPER_ADMIN';
 export interface AdminMe {
   id: string;

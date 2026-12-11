@@ -13,6 +13,16 @@ export function devRoutes(c: Container) {
   const r = Router();
   const plaid = c.plaid as MockPlaidGateway;
 
+  /**
+   * The local test admin's sign-in details, for the admin login page's "Fill in test admin" button.
+   * 404 unless DEV_ADMIN_EMAIL, DEV_ADMIN_PASSWORD and ADMIN_DEV_FIXED_TOTP are all set (config.ts refuses them in production).
+   */
+  r.get('/admin-login', (_req, res) => {
+    const { DEV_ADMIN_EMAIL: email, DEV_ADMIN_PASSWORD: password, ADMIN_DEV_FIXED_TOTP: code } = c.config;
+    if (!email || !password || !code) throw notFound();
+    res.json({ email: email.toLowerCase(), password, code });
+  });
+
   /** Read the last SMS (OTP) sent to a phone. */
   r.get('/sms/:phone', (req, res) => {
     if (!(c.sms instanceof ConsoleSmsSender)) throw notFound();

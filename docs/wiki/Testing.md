@@ -5,7 +5,7 @@
 Tests run against a **real PostgreSQL and Redis**, because the guarantees that matter (row locks, deadlock avoidance, triggers, constraints, TTLs) only exist in the real engines.
 
 ```bash
-docker compose up -d postgres redis   # creates the wallet_test database too
+POSTGRES_PORT=5432 REDIS_PORT=6379 docker compose up -d postgres redis   # creates the wallet_test database too
 npm test                              # = npm test -w apps/api
 TEST_LOG_LEVEL=error npm test         # show server-side errors while debugging
 npx vitest run test/ledger.test.ts -t "double-spend"   # one file / one test (from apps/api)

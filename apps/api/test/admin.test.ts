@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { totp } from '../src/services/adminAuthService';
+import { AdminAuthService, totp } from '../src/services/adminAuthService';
 import { auth, balance, setupTestEnv, verifiedFundedUser, signUp, passKyc, type TestEnv } from './helpers';
 
 let env: TestEnv;
@@ -36,6 +36,19 @@ describe('admin authentication', () => {
     await request(env.app).post('/admin/auth/login').send({ email, password, totpCode: totp(totpSecret) }).expect(200);
     const { rows } = await env.c.db.query(`SELECT COUNT(*) FROM audit_logs WHERE action = 'ADMIN_LOGIN_FAILED'`);
     expect(Number(rows[0].count)).toBeGreaterThanOrEqual(2);
+  });
+
+  it('accepts the local-dev fixed code only when configured, and still checks the password', async () => {
+    const email = 'devcode@pulsewallet.test';
+    const password = 'dev-code-long-password';
+    await env.c.adminAuth.createAdmin({ email, password, role: 'AUDITOR' });
+    const withFixed = new AdminAuthService(env.c.db, env.c.redis, env.c.crypto, env.c.rateLimiter, 'x'.repeat(40), 900, undefined, '000000');
+    await expect(withFixed.login({ email, password: 'wrong-password-here', totpCode: '000000' }, {})).rejects.toThrow();
+    await expect(withFixed.login({ email, password, totpCode: '000000' }, {})).resolves.toHaveProperty('accessToken');
+    // The default container (no ADMIN_DEV_FIXED_TOTP) does not accept it.
+    await request(env.app).post('/admin/auth/login').send({ email, password, totpCode: '000000' }).expect(401);
+    // Nor does the dev route reveal anything without the dev settings.
+    await request(env.app).get('/dev/admin-login').expect(404);
   });
 
   it('rejects user tokens and anonymous calls', async () => {

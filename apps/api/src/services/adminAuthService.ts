@@ -104,7 +104,18 @@ export class AdminAuthService {
     private readonly idleTimeoutSeconds: number,
     /** Dev-only hook: told which factor failed. Never wired up in production, and never sent to the client. */
     private readonly onLoginFailure?: (info: { email: string; reason: 'NO_SUCH_ADMIN' | 'ADMIN_DISABLED' | 'WRONG_PASSWORD' | 'WRONG_TOTP' }) => void,
+    /** Dev-only fixed code accepted in place of the TOTP (ADMIN_DEV_FIXED_TOTP). config.ts refuses it in production. */
+    private readonly devFixedTotp?: string,
   ) {}
+
+  private totpMatches(secret: string, code: string): boolean {
+    if (this.devFixedTotp) {
+      const a = Buffer.from(code.padStart(6, '0').slice(0, 6));
+      const b = Buffer.from(this.devFixedTotp);
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) return true;
+    }
+    return verifyTotp(secret, code);
+  }
 
   async createAdmin(p: { email: string; password: string; role: AdminRole }) {
     const secret = generateTotpSecret();
@@ -122,7 +133,7 @@ export class AdminAuthService {
     const admin = rows[0];
     // Always run scrypt so response time doesn't reveal whether the email exists.
     const passwordOk = verifyPassword(p.password, admin?.password_hash ?? hashPassword('dummy-password'));
-    const totpOk = admin && passwordOk ? verifyTotp(await this.crypto.decrypt(admin.encrypted_totp_secret), p.totpCode) : false;
+    const totpOk = admin && passwordOk ? this.totpMatches(await this.crypto.decrypt(admin.encrypted_totp_secret), p.totpCode) : false;
     if (!admin || !admin.is_active || !passwordOk || !totpOk) {
       this.onLoginFailure?.({
         email: p.email.toLowerCase(),

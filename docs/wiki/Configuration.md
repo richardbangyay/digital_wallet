@@ -20,6 +20,8 @@ The API validates its environment at startup (`apps/api/src/config.ts`) and exit
 | `SESSION_IDLE_TIMEOUT_SECONDS` | `180` | the spec's 3-minute auto-logoff |
 | `SESSION_MAX_AGE_SECONDS` | `43200` | hard cap on a session |
 | `ADMIN_SESSION_IDLE_TIMEOUT_SECONDS` | `900` | |
+| `ADMIN_DEV_FIXED_TOTP` | — | **local dev only**: 6 digits accepted in place of the admin TOTP (password still checked). Refused in production |
+| `DEV_ADMIN_EMAIL`, `DEV_ADMIN_PASSWORD` | — | **local dev only**: test admin created/reset by `npm run dev-setup -w apps/api` and shown on the login page. Refused in production |
 | `OTP_PEPPER` | required, ≥ 16 chars | HMAC key for OTP hashes |
 | `OTP_TTL_SECONDS` | `300` | |
 | `OTP_MAX_ATTEMPTS` | `3` | |
@@ -46,6 +48,7 @@ Velocity limits, fees and AML thresholds are code, not env (`apps/api/src/servic
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `API_BASE_URL` | `http://localhost:4000` | server-side only |
+| `ADMIN_COOKIE_SECURE` | `true` when `NODE_ENV=production` | set `false` only for plain-http local stacks (the Docker compose file does, because Safari drops Secure cookies on `http://localhost`) |
 
 ## Mobile
 
