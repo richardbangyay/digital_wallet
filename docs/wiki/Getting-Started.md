@@ -35,6 +35,15 @@ npm run dev:admin                        # http://localhost:3000
 
 Sign in with the email, password and the 6-digit code from your authenticator.
 
+**Can't sign in?** The login page shows one generic error for a wrong email, password or code. Locally, run:
+
+```bash
+npm run admin-code -w apps/api -- you@example.com                    # prints the code the API expects right now
+npm run admin-code -w apps/api -- you@example.com 'new-long-password' # same, and resets the password
+```
+
+It also clears the 5-tries-per-15-minutes login lockout. If the printed code works but your app's code doesn't, re-add the TOTP secret it prints to your authenticator as a **time-based** key, and check that your computer's clock is set automatically. The script refuses to run with `NODE_ENV=production`.
+
 ## 4. Run the mobile app
 
 The app uses native modules (Secure Enclave / Keystore biometrics, Plaid Link), so it runs in an Expo **development build**, not Expo Go.

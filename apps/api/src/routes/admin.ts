@@ -20,7 +20,7 @@ export function adminRoutes(c: Container) {
   const r = Router();
 
   r.post('/auth/login', async (req, res) => {
-    const body = z.object({ email: z.string().email(), password: z.string().min(1), totpCode: z.string().regex(/^\d{6}$/) }).parse(req.body);
+    const body = z.object({ email: z.string().email(), password: z.string().min(1), totpCode: z.string().transform((s) => s.replace(/\s/g, '')).pipe(z.string().regex(/^\d{6}$/)) }).parse(req.body);
     res.json(await c.adminAuth.login(body, clientInfo(req)));
   });
 
