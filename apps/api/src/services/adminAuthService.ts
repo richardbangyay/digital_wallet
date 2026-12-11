@@ -102,6 +102,8 @@ export class AdminAuthService {
     private readonly rateLimiter: RateLimiter,
     private readonly jwtSecret: string,
     private readonly idleTimeoutSeconds: number,
+    /** Dev-only hook: told which factor failed. Never wired up in production, and never sent to the client. */
+    private readonly onLoginFailure?: (info: { email: string; reason: 'NO_SUCH_ADMIN' | 'ADMIN_DISABLED' | 'WRONG_PASSWORD' | 'WRONG_TOTP' }) => void,
   ) {}
 
   async createAdmin(p: { email: string; password: string; role: AdminRole }) {
@@ -122,6 +124,10 @@ export class AdminAuthService {
     const passwordOk = verifyPassword(p.password, admin?.password_hash ?? hashPassword('dummy-password'));
     const totpOk = admin && passwordOk ? verifyTotp(await this.crypto.decrypt(admin.encrypted_totp_secret), p.totpCode) : false;
     if (!admin || !admin.is_active || !passwordOk || !totpOk) {
+      this.onLoginFailure?.({
+        email: p.email.toLowerCase(),
+        reason: !admin ? 'NO_SUCH_ADMIN' : !passwordOk ? 'WRONG_PASSWORD' : !totpOk ? 'WRONG_TOTP' : 'ADMIN_DISABLED',
+      });
       await writeAudit(this.db, {
         actorType: 'ADMIN',
         actorId: admin?.id ?? null,

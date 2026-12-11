@@ -42,7 +42,7 @@ npm run admin-code -w apps/api -- you@example.com                    # prints th
 npm run admin-code -w apps/api -- you@example.com 'new-long-password' # same, and resets the password
 ```
 
-It also clears the 5-tries-per-15-minutes login lockout. If the printed code works but your app's code doesn't, re-add the TOTP secret it prints to your authenticator as a **time-based** key, and check that your computer's clock is set automatically. The script refuses to run with `NODE_ENV=production`.
+It also clears the 5-tries-per-15-minutes login lockout. In development, the API terminal logs which part of a failed sign-in was wrong (`NO_SUCH_ADMIN`, `WRONG_PASSWORD`, `WRONG_TOTP` or `ADMIN_DISABLED`); a browser password manager autofilling an old password is a common cause of `WRONG_PASSWORD`. If the printed code works but your app's code doesn't, re-add the TOTP secret it prints to your authenticator as a **time-based** key, and check that your computer's clock is set automatically. The script refuses to run with `NODE_ENV=production`.
 
 ## 4. Run the mobile app
 

@@ -26,6 +26,7 @@ export async function loginAction(_prev: ActionState, form: FormData): Promise<A
     });
   } catch (err) {
     if (err instanceof ApiError) {
+      if (process.env.NODE_ENV !== 'production') console.warn(`[login] API rejected sign-in: ${err.status} ${err.code}. The API terminal says which field was wrong.`);
       return { error: err.code === 'LOGIN_RATE_LIMITED' ? 'Too many attempts. Try again later.' : 'Invalid email, password or authenticator code.' };
     }
     return { error: 'Could not reach the API.' };
